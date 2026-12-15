@@ -5,7 +5,8 @@ import {
   createStaff,
   getAllStaff,
   getStaffByDepartment,
-  updateStaff
+  updateStaff,
+  deleteStaff
 } from "../controllers/userController.js";
 //temperory
 import { allowRoles } from "../middlewares/roleMiddleware.js";
@@ -24,4 +25,5 @@ router.put(
     allowRoles("admin"),
     updateStaff
 );
+router.delete("/staff/:staffId",protect,allowRoles("admin"),deleteStaff)
 export default router;
