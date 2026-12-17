@@ -44,6 +44,7 @@ export interface IReport extends Document {
   assignedTo?: mongoose.Types.ObjectId;
   assignmentHistory: IAssignmentHistory[];
   statusHistory: IStatusHistory[];
+  upvotes: mongoose.Types.ObjectId[];
 }
 
 const reportSchema = new Schema<IReport>(
@@ -154,6 +155,12 @@ statusHistory: [
             type: Date,
             default: Date.now
         }
+    }
+],
+upvotes: [
+    {
+        type: Schema.Types.ObjectId,
+        ref: "User"
     }
 ],
   },

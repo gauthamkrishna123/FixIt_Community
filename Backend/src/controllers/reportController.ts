@@ -405,81 +405,148 @@ export const updateReportStatus = async (
   }
 };
 export const getReportStatusHistory = async (
-    req: Request,
-    res: Response
+  req: Request,
+  res: Response,
 ): Promise<void> => {
-    try {
-        const { reportId } = req.params;
+  try {
+    const { reportId } = req.params;
 
-        if (
-            typeof reportId !== "string" ||
-            !mongoose.isValidObjectId(reportId)
-        ) {
-            res.status(400).json({
-                message: "Invalid report ID"
-            });
-            return;
-        }
-
-        if (!req.userId || !req.userRole) {
-            res.status(401).json({
-                message: "User authentication required"
-            });
-            return;
-        }
-
-        const report = await Report.findById(reportId)
-            .populate("statusHistory.updatedBy", "name email");
-
-        if (!report) {
-            res.status(404).json({
-                message: "Report not found"
-            });
-            return;
-        }
-
-        // Admin can view any report
-        if (req.userRole === "admin") {
-            res.status(200).json({
-                message: "Status history fetched successfully",
-                statusHistory: report.statusHistory
-            });
-            return;
-        }
-
-        // Citizen can view their own report history
-        if (
-            req.userRole === "citizen" &&
-            report.createdBy.toString() === req.userId
-        ) {
-            res.status(200).json({
-                message: "Status history fetched successfully",
-                statusHistory: report.statusHistory
-            });
-            return;
-        }
-
-        // Assigned staff can view report history
-        if (
-            req.userRole === "staff" &&
-            report.assignedTo?.toString() === req.userId
-        ) {
-            res.status(200).json({
-                message: "Status history fetched successfully",
-                statusHistory: report.statusHistory
-            });
-            return;
-        }
-
-        res.status(403).json({
-            message: "You are not authorized to view this status history"
-        });
-
-    } catch (error) {
-        console.error("Get report status history error:", error);
-
-        res.status(500).json({
-            message: "Internal server error"
-        });
+    if (typeof reportId !== "string" || !mongoose.isValidObjectId(reportId)) {
+      res.status(400).json({
+        message: "Invalid report ID",
+      });
+      return;
     }
+
+    if (!req.userId || !req.userRole) {
+      res.status(401).json({
+        message: "User authentication required",
+      });
+      return;
+    }
+
+    const report = await Report.findById(reportId).populate(
+      "statusHistory.updatedBy",
+      "name email",
+    );
+
+    if (!report) {
+      res.status(404).json({
+        message: "Report not found",
+      });
+      return;
+    }
+
+    // Admin can view any report
+    if (req.userRole === "admin") {
+      res.status(200).json({
+        message: "Status history fetched successfully",
+        statusHistory: report.statusHistory,
+      });
+      return;
+    }
+
+    // Citizen can view their own report history
+    if (
+      req.userRole === "citizen" &&
+      report.createdBy.toString() === req.userId
+    ) {
+      res.status(200).json({
+        message: "Status history fetched successfully",
+        statusHistory: report.statusHistory,
+      });
+      return;
+    }
+
+    // Assigned staff can view report history
+    if (
+      req.userRole === "staff" &&
+      report.assignedTo?.toString() === req.userId
+    ) {
+      res.status(200).json({
+        message: "Status history fetched successfully",
+        statusHistory: report.statusHistory,
+      });
+      return;
+    }
+
+    res.status(403).json({
+      message: "You are not authorized to view this status history",
+    });
+  } catch (error) {
+    console.error("Get report status history error:", error);
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+export const toggleReportUpvote = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { reportId } = req.params;
+
+    if (typeof reportId !== "string" || !mongoose.isValidObjectId(reportId)) {
+      res.status(400).json({
+        message: "Invalid report ID",
+      });
+      return;
+    }
+
+    if (!req.userId) {
+      res.status(401).json({
+        message: "Authentication required",
+      });
+      return;
+    }
+
+    const report = await Report.findById(reportId);
+
+    if (!report) {
+      res.status(404).json({
+        message: "Report not found",
+      });
+      return;
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(req.userId);
+
+    const alreadyUpvoted = report.upvotes.some(
+      (id) => id.toString() === req.userId,
+    );
+
+    if (alreadyUpvoted) {
+      report.upvotes = report.upvotes.filter(
+        (id) => id.toString() !== req.userId,
+      );
+
+      await report.save();
+
+      res.status(200).json({
+        message: "Upvote removed successfully",
+        upvoteCount: report.upvotes.length,
+        hasUpvoted: false,
+      });
+
+      return;
+    }
+
+    report.upvotes.push(userObjectId);
+
+    await report.save();
+
+    res.status(200).json({
+      message: "Report upvoted successfully",
+      upvoteCount: report.upvotes.length,
+      hasUpvoted: true,
+    });
+  } catch (error) {
+    console.error("Toggle upvote error:", error);
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
 };

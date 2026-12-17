@@ -8,6 +8,7 @@ import {
   getAssignedReports,
   updateReportStatus,
   getReportStatusHistory,
+  toggleReportUpvote,
 } from "../controllers/reportController.js";
 import { protect } from "../middlewares/authMiddleware.js";
 import { allowRoles } from "../middlewares/roleMiddleware.js";
@@ -18,6 +19,12 @@ router.post("/", protect, allowRoles("citizen"), createReport);
 router.get("/", protect, allowRoles("admin"), getAllReports);
 router.get("/my", protect, allowRoles("citizen"), getMyReports);
 router.get("/assigned", protect, allowRoles("staff"), getAssignedReports);
+router.patch(
+  "/:reportId/upvote",
+  protect,
+  allowRoles("citizen"),
+  toggleReportUpvote,
+);
 router.get("/:reportId/history", protect, getReportStatusHistory);
 router.get("/:reportId", protect, getReportById);
 router.patch("/:reportId/assign", protect, allowRoles("admin"), assignReport);
