@@ -1,11 +1,11 @@
 
 
-import express from "express";
+import express, { type Application } from "express";
 import authRoutes from "./routs/authRout.js";
 import userRoutes from "./routs/userRout.js";
 import departmentRoutes from "./routs/departmentRoutes.js";
 import reportRouts from "./routs/reportRouts.js"
-const app = express();
+const app:Application = express();
 
 app.use(express.json());
 

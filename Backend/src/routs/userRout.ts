@@ -6,7 +6,7 @@ import {
   getAllStaff,
   getStaffByDepartment,
   updateStaff,
-  deleteStaff
+  deleteStaff,
 } from "../controllers/userController.js";
 //temperory
 import { allowRoles } from "../middlewares/roleMiddleware.js";
@@ -18,12 +18,12 @@ router.get("/admin-test", protect, allowRoles("admin"), (req, res) => {
   res.json({ message: "Welcome Admin!" });
 });
 router.get("/staff", protect, allowRoles("admin"), getAllStaff);
-router.get("/staff/department/:departmentId",protect,allowRoles("admin"),getStaffByDepartment);
-router.put(
-    "/staff/:staffId",
-    protect,
-    allowRoles("admin"),
-    updateStaff
+router.get(
+  "/staff/department/:departmentId",
+  protect,
+  allowRoles("admin"),
+  getStaffByDepartment,
 );
-router.delete("/staff/:staffId",protect,allowRoles("admin"),deleteStaff)
+router.put("/staff/:staffId", protect, allowRoles("admin"), updateStaff);
+router.delete("/staff/:staffId", protect, allowRoles("admin"), deleteStaff);
 export default router;
