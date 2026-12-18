@@ -3,6 +3,7 @@ import Report from "../models/Report.js";
 import mongoose from "mongoose";
 import Department from "../models/Department.js";
 import User from "../models/user.js";
+import { createNotification } from "../services/notificationService.js";
 
 export const createReport = async (
   req: Request,
@@ -50,6 +51,20 @@ export const createReport = async (
       message: "Report submitted successfully",
       report,
     });
+    // Find all admin users
+    const admins = await User.find({
+      role: "admin",
+    }).select("_id");
+
+    // Send notification to every admin
+    for (const admin of admins) {
+      await createNotification({
+        recipient: admin._id,
+        message: `A new issue has been reported: ${report.title}`,
+        report: report._id,
+        type: "new_report",
+      });
+    }
   } catch (error) {
     console.error("Create report error:", error);
 
@@ -287,7 +302,13 @@ export const assignReport = async (
     });
 
     await report.save();
-
+    // Notify assigned staff
+    await createNotification({
+      recipient: staff._id,
+      message: `A new report has been assigned to you: ${report.title}`,
+      report: report._id,
+      type: "report_assigned",
+    });
     // 7. Return updated report with populated details
     const updatedReport = await Report.findById(report._id)
       .populate("createdBy", "name email")
@@ -396,6 +417,21 @@ export const updateReportStatus = async (
     });
 
     await report.save();
+    // Notify the citizen who created the report
+    await createNotification({
+      recipient: report.createdBy,
+      message: `Your report "${report.title}" status has been updated to ${status.replace("_", " ")}.`,
+      report: report._id,
+      type: status === "resolved" ? "report_resolved" : "status_updated",
+    });
+    res.status(200).json({
+      message: "Report status updated successfully",
+      report: {
+        _id: report._id,
+        title: report.title,
+        status: report.status,
+      },
+    });
   } catch (error) {
     console.error("Update report status error:", error);
 
@@ -551,58 +587,54 @@ export const toggleReportUpvote = async (
   }
 };
 export const getReportUpvoteCount = async (
-    req: Request,
-    res: Response
+  req: Request,
+  res: Response,
 ): Promise<void> => {
-    try {
-        const { reportId } = req.params;
+  try {
+    const { reportId } = req.params;
 
-        // Validate report ID
-        if (
-            typeof reportId !== "string" ||
-            !mongoose.isValidObjectId(reportId)
-        ) {
-            res.status(400).json({
-                message: "Invalid report ID"
-            });
-            return;
-        }
-
-        // Check authentication
-        if (!req.userId) {
-            res.status(401).json({
-                message: "Authentication required"
-            });
-            return;
-        }
-
-        // Find report
-        const report = await Report.findById(reportId).select("upvotes");
-
-        if (!report) {
-            res.status(404).json({
-                message: "Report not found"
-            });
-            return;
-        }
-
-        // Check whether current user has upvoted
-        const hasUpvoted = report.upvotes.some(
-            (id) => id.toString() === req.userId
-        );
-
-        res.status(200).json({
-            message: "Upvote count fetched successfully",
-            reportId,
-            upvoteCount: report.upvotes.length,
-            hasUpvoted
-        });
-
-    } catch (error) {
-        console.error("Get upvote count error:", error);
-
-        res.status(500).json({
-            message: "Internal server error"
-        });
+    // Validate report ID
+    if (typeof reportId !== "string" || !mongoose.isValidObjectId(reportId)) {
+      res.status(400).json({
+        message: "Invalid report ID",
+      });
+      return;
     }
+
+    // Check authentication
+    if (!req.userId) {
+      res.status(401).json({
+        message: "Authentication required",
+      });
+      return;
+    }
+
+    // Find report
+    const report = await Report.findById(reportId).select("upvotes");
+
+    if (!report) {
+      res.status(404).json({
+        message: "Report not found",
+      });
+      return;
+    }
+
+    // Check whether current user has upvoted
+    const hasUpvoted = report.upvotes.some(
+      (id) => id.toString() === req.userId,
+    );
+
+    res.status(200).json({
+      message: "Upvote count fetched successfully",
+      reportId,
+      upvoteCount: report.upvotes.length,
+      hasUpvoted,
+    });
+  } catch (error) {
+    console.error("Get upvote count error:", error);
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
 };
