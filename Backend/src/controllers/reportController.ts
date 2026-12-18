@@ -550,3 +550,59 @@ export const toggleReportUpvote = async (
     });
   }
 };
+export const getReportUpvoteCount = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const { reportId } = req.params;
+
+        // Validate report ID
+        if (
+            typeof reportId !== "string" ||
+            !mongoose.isValidObjectId(reportId)
+        ) {
+            res.status(400).json({
+                message: "Invalid report ID"
+            });
+            return;
+        }
+
+        // Check authentication
+        if (!req.userId) {
+            res.status(401).json({
+                message: "Authentication required"
+            });
+            return;
+        }
+
+        // Find report
+        const report = await Report.findById(reportId).select("upvotes");
+
+        if (!report) {
+            res.status(404).json({
+                message: "Report not found"
+            });
+            return;
+        }
+
+        // Check whether current user has upvoted
+        const hasUpvoted = report.upvotes.some(
+            (id) => id.toString() === req.userId
+        );
+
+        res.status(200).json({
+            message: "Upvote count fetched successfully",
+            reportId,
+            upvoteCount: report.upvotes.length,
+            hasUpvoted
+        });
+
+    } catch (error) {
+        console.error("Get upvote count error:", error);
+
+        res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+};

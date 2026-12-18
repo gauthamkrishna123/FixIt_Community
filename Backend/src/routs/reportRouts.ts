@@ -9,6 +9,7 @@ import {
   updateReportStatus,
   getReportStatusHistory,
   toggleReportUpvote,
+  getReportUpvoteCount
 } from "../controllers/reportController.js";
 import { protect } from "../middlewares/authMiddleware.js";
 import { allowRoles } from "../middlewares/roleMiddleware.js";
@@ -24,6 +25,12 @@ router.patch(
   protect,
   allowRoles("citizen"),
   toggleReportUpvote,
+);
+router.get(
+    "/:reportId/upvotes",
+    protect,
+    allowRoles("citizen"),
+    getReportUpvoteCount
 );
 router.get("/:reportId/history", protect, getReportStatusHistory);
 router.get("/:reportId", protect, getReportById);
