@@ -47,7 +47,7 @@ export const initializeSocket = (httpServer: HttpServer): void => {
 
         // Join a private room for this user
         socket.join(userId);
-
+        console.log("User joined private room:", userId);
         socket.on("disconnect", () => {
             console.log("User disconnected:", userId);
         });
