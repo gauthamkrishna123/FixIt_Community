@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import Department from "../models/Department.js";
 import User from "../models/user.js";
 import { createNotification } from "../services/notificationService.js";
+import { sendEmail } from "../services/emailService.js";
 
 export const createReport = async (
   req: Request,
@@ -13,6 +14,7 @@ export const createReport = async (
     const { title, description, category, location } = req.body;
 
     // Validate required fields
+    console.log("Request body:", req.body);
     if (
       !title?.trim() ||
       !description?.trim() ||
@@ -54,17 +56,35 @@ export const createReport = async (
     // Find all admin users
     const admins = await User.find({
       role: "admin",
-    }).select("_id");
+    }).select("_id email name");
 
     // Send notification to every admin
-    for (const admin of admins) {
-      await createNotification({
+for (const admin of admins) {
+
+    // Database + Socket.IO notification
+    await createNotification({
         recipient: admin._id,
         message: `A new issue has been reported: ${report.title}`,
         report: report._id,
-        type: "new_report",
-      });
-    }
+        type: "new_report"
+    });
+
+    // Email notification
+    await sendEmail({
+        to: admin.email,
+        subject: "New Issue Reported - Fix-It Community",
+        message: `Hello ${admin.name},
+
+A new issue has been reported in Fix-It Community.
+
+Report Title: ${report.title}
+
+Please log in to your admin dashboard to review and assign this report.
+
+Thank you,
+Fix-It Community Team`
+    });
+}
   } catch (error) {
     console.error("Create report error:", error);
 

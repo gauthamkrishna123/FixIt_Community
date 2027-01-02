@@ -48,14 +48,14 @@ const createAdmin = async () => {
     try {
         await connectDB();
 
-        const hashedPassword = await bcrypt.hash("admin@123", 12);
+        const hashedPassword = await bcrypt.hash("nrlihcosmzduqoei", 12);
 
         const admin = await User.findOneAndUpdate(
-            { email: "admin@gmail.com" },
+            { email: "g4gauthamkrishnadas@gmail.com" },
             {
                 $set: {
                     name: "Admin",
-                    email: "admin@gmail.com",
+                    email: "g4gauthamkrishnadas@gmail.com",
                     password: hashedPassword,
                     role: "admin"
                 }
